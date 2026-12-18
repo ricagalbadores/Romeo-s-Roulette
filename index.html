@@ -1110,15 +1110,13 @@
         const startWheel = wheelAngle;
         const wheelDelta = (3 + Math.random() * 1.5) * Math.PI * 2; // clockwise turns
 
-        // Compute initial ball angle relative to the winning pocket
-       const startBallAngle = ballWorldAngle;
-const finalWheelAngle = startWheel + wheelDelta;
-const targetBallAngle =
-  finalWheelAngle + winIndex * SLICE - Math.PI / 2;
+       // Compute initial ball angle relative to the winning pocket
+const pocketStartAngle = startWheel + winIndex * SLICE - Math.PI / 2;
+let relStart = (ballWorldAngle - pocketStartAngle) % (Math.PI * 2);
+if (relStart < 0) relStart += Math.PI * 2;
+relStart += (7 + Math.floor(Math.random() * 2)) * Math.PI * 2;
 
-let ballDelta = targetBallAngle - startBallAngle;
-while (ballDelta > 0) ballDelta -= Math.PI * 2;
-ballDelta -= (6 + Math.floor(Math.random() * 3)) * Math.PI * 2; // counter-clockwise relative spins
+ // counter-clockwise relative spins
 
         const duration = 5200;
         const startTime = performance.now();
@@ -1139,21 +1137,18 @@ ballDelta -= (6 + Math.floor(Math.random() * 3)) * Math.PI * 2; // counter-clock
           wheelAngle = startWheel + wheelDelta * easeOutCubic(t);
           const pocketAngleNow = wheelAngle + winIndex * SLICE - Math.PI / 2;
 
-          // Ball spins down to pocket by t = 0.87, then rides with tiny damped bounce
-         let settleOffset = 0;
+         // Ball spins down to pocket by t = 0.87, then rides with tiny damped bounce
+let relAngle;
 
-if (t >= 0.87) {
+if (t < 0.87) {
+  const bt = t / 0.87;
+  relAngle = relStart * (1 - easeOutQuart(bt));
+} else {
   const settleT = (t - 0.87) / 0.13;
-  settleOffset =
-    Math.sin(settleT * Math.PI * 3) * 0.04 * (1 - settleT);
+  relAngle = Math.sin(settleT * Math.PI * 3) * 0.04 * (1 - settleT);
 }
 
-const ballProgress = Math.min(t / 0.87, 1);
-
-ballWorldAngle =
-  startBallAngle +
-  ballDelta * easeOutQuart(ballProgress) +
-  settleOffset;
+ballWorldAngle = pocketAngleNow + relAngle;
 
           // Ball radius: outer track -> spiral drop -> pocket well (radius 155)
           const R_TRACK = 250;
